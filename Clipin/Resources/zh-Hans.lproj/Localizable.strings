@@ -206,6 +206,17 @@
 "New update available" = "发现新版本";
 "Clipin %@ is ready to install." = "Clipin %@ 已可安装。";
 "Later" = "稍后提醒";
+"Automatically download updates" = "自动下载更新";
+"Download new versions in the background. You only need to restart to finish installing." = "在后台下载新版本，只需重启即可完成安装。";
+"Downloading update" = "正在下载更新";
+"Downloading update…" = "正在下载更新…";
+"Downloading…" = "正在下载…";
+"Downloading update %@ in the background." = "正在后台下载更新 %@。";
+"Update ready to install" = "更新已准备好安装";
+"Restart to Update" = "重启以更新";
+"Clipin %@ is ready. Restart to finish installing." = "Clipin %@ 已下载完成，重启即可完成安装。";
+"Clipin %@ is downloading in the background." = "Clipin %@ 正在后台下载。";
+"Update %@ is ready. Restart Clipin to finish installing." = "更新 %@ 已就绪，重启 Clipin 即可完成安装。";
 
 /* OnboardingView */
 "Keyboard-first clipboard, refined for focus." = "键盘优先的剪贴板管理，克制而专注。";

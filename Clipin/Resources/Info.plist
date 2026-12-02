@@ -33,6 +33,13 @@
     <string>tan1/rD5UKDwTEXAxmI/CzX/XLRQeABtgCO0uZhmFi4=</string>
     <key>SUEnableAutomaticChecks</key>
     <false/>
+    <!-- 自动下载：检测仍由 UpdateReminderService 负责，这里只允许 Sparkle 在后台会话里静默下载。
+         SUAllowsAutomaticUpdates 必须为 true，否则 allowsAutomaticUpdates 会跟随
+         automaticallyChecksForUpdates(false) 变成 false，setAutomaticallyDownloadsUpdates 会被静默忽略。 -->
+    <key>SUAutomaticallyUpdate</key>
+    <true/>
+    <key>SUAllowsAutomaticUpdates</key>
+    <true/>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>

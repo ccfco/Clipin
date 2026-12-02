@@ -147,6 +147,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     var updateReminderSubscription: AnyCancellable?
     var updateBadgeSubscription: AnyCancellable?
     var sparkleUpdater: SPUStandardUpdaterController?
+    var sparkleDelegate: ClipinSparkleUpdaterDelegate?
+    var sparkleAutoDownloadObservation: NSKeyValueObservation?
     var isRestoringFailedShortcut = false
     /// 「长按 ⌘」检测:当前是否处于「纯 ⌘ 按住」(未叠加 Shift/Option/Control),
     /// 以及尚未触发的延迟显示任务。

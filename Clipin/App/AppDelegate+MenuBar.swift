@@ -5,6 +5,14 @@ import Combine
 extension AppDelegate {
     // MARK: - Menu Bar
 
+    var updateInstallTitle: String {
+        switch updateReminder.installState {
+        case .readyToInstall: return NSLocalizedString("Restart to Update", comment: "")
+        case .downloading:    return NSLocalizedString("Downloading update…", comment: "")
+        case .idle:           return NSLocalizedString("Install Update", comment: "")
+        }
+    }
+
     func setupMenuBar() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         if let button = statusItem?.button {
@@ -20,16 +28,20 @@ extension AppDelegate {
         if event.type == .rightMouseUp {
             let menu = NSMenu()
             if let latestRelease = updateReminder.latestRelease {
+                let displayVersion = updateReminder.installState == .readyToInstall
+                    ? (updateReminder.readyVersion ?? latestRelease.displayVersion)
+                    : latestRelease.displayVersion
                 let updateTitle = String(
                     format: NSLocalizedString("New Version Available: %@", comment: ""),
-                    latestRelease.displayVersion
+                    displayVersion
                 )
                 let updateItem = NSMenuItem(title: updateTitle, action: #selector(openUpdateDetails), keyEquivalent: "")
                 updateItem.target = self
                 menu.addItem(updateItem)
 
-                let downloadItem = NSMenuItem(title: NSLocalizedString("Install Update", comment: ""), action: #selector(installLatestRelease), keyEquivalent: "")
+                let downloadItem = NSMenuItem(title: updateInstallTitle, action: #selector(installLatestRelease), keyEquivalent: "")
                 downloadItem.target = self
+                downloadItem.isEnabled = updateReminder.installState != .downloading
                 menu.addItem(downloadItem)
 
                 let releaseItem = NSMenuItem(title: NSLocalizedString("View Release", comment: ""), action: #selector(openReleasePage), keyEquivalent: "")

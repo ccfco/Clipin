@@ -26,8 +26,28 @@ struct ReleaseInfo: Equatable {
 final class UpdateReminderService: ObservableObject {
     static let shared = UpdateReminderService()
 
+    /// 后台自动下载的 UI 语义。真实状态收口在 UpdateInstallTracker。
+    enum InstallState: Equatable {
+        case idle
+        case downloading
+        case readyToInstall
+    }
+
     @Published private(set) var autoCheckEnabled: Bool
+    @Published private(set) var autoDownloadEnabled: Bool
+    @Published private(set) var installTracker = UpdateInstallTracker()
     @Published private(set) var latestRelease: ReleaseInfo?
+
+    var installState: InstallState {
+        switch installTracker.state {
+        case .idle:        return .idle
+        case .downloading: return .downloading
+        case .ready:       return .readyToInstall
+        }
+    }
+
+    /// 已下载待安装的版本；ready 状态下所有文案必须以它为准，不能用最新检测结果。
+    var readyVersion: String? { installTracker.readyVersion }
     @Published private(set) var activeReminder: ReleaseInfo?
     @Published private(set) var lastCheckedAt: Date?
     @Published private(set) var isChecking = false
@@ -56,6 +76,7 @@ final class UpdateReminderService: ObservableObject {
 
     private enum Keys {
         static let autoCheckEnabled = "updates.autoCheckEnabled"
+        static let autoDownloadEnabled = "updates.autoDownloadEnabled"
         static let lastCheckedAt = "updates.lastCheckedAt"
         static let dismissedReminderVersion = "updates.dismissedReminderVersion"
     }
@@ -71,6 +92,7 @@ final class UpdateReminderService: ObservableObject {
         // 出现过 "118.0"。整数解析失败再按浮点截断，容忍这类带小数点的 build 号。
         currentBuildNumber = Int(currentBuild) ?? Int(Double(currentBuild) ?? 0)
         autoCheckEnabled = defaults.object(forKey: Keys.autoCheckEnabled) as? Bool ?? true
+        autoDownloadEnabled = defaults.object(forKey: Keys.autoDownloadEnabled) as? Bool ?? true
         lastCheckedAt = defaults.object(forKey: Keys.lastCheckedAt) as? Date
         dismissedReminderVersion = defaults.string(forKey: Keys.dismissedReminderVersion)
 
@@ -112,6 +134,15 @@ final class UpdateReminderService: ObservableObject {
         }
     }
 
+    /// 自动下载开关。默认开启；关闭后回退到「点击 Install Update → Sparkle 带 UI 下载」。
+    /// 已就绪的更新不会被丢弃，仍保留重启安装入口。
+    func setAutoDownloadEnabled(_ enabled: Bool) {
+        guard autoDownloadEnabled != enabled else { return }
+        autoDownloadEnabled = enabled
+        defaults.set(enabled, forKey: Keys.autoDownloadEnabled)
+        onAutoDownloadChanged?(enabled)
+    }
+
     func checkNow() {
         Task { [weak self] in
             await self?.performCheck(force: true, userInitiated: true)
@@ -147,7 +178,58 @@ final class UpdateReminderService: ObservableObject {
     /// nil 时回退打开下载 URL（兜底路径，不应发生）。
     var installHandler: (() -> Void)?
 
+    /// 触发 Sparkle 后台检查（自动下载）。返回是否真的启动了会话。
+    /// 由 AppDelegate.setupSparkle() 注入。
+    var backgroundDownloadHandler: (() -> Bool)?
+
+    /// 自动下载开关变化时同步给 Sparkle；由 AppDelegate.setupSparkle() 注入。
+    var onAutoDownloadChanged: ((Bool) -> Void)?
+
+    /// Sparkle 在自动模式下把安装包准备完成后交回的无 UI 安装入口。
+    /// 调用它会静默安装并重启，不弹 Sparkle 标准 UI。
+    private var immediateInstallHandler: (() -> Void)?
+
+    /// 下载完成回调。只推进状态，不重复触发下载。
+    func noteUpdateDownloaded() {
+        installTracker.noteDownloaded()
+    }
+
+    /// Sparkle 已准备好安装：保存无 UI 安装入口与已下载版本，UI 切到「Restart to Update」。
+    /// version 必须来自 Sparkle 的 appcast item，不能用 latestRelease——后者可能已经被
+    /// 后续检测推到更新的版本，而实际下载好的是旧版本。
+    func noteInstallerReady(version: String, immediateInstallHandler handler: @escaping () -> Void) {
+        immediateInstallHandler = handler
+        installTracker.noteReady(version: version)
+    }
+
+    /// 任何一轮 Sparkle 会话真正结束（含安装失败/abort）都回 idle 并丢弃失效的安装入口，
+    /// 避免 ready 状态永久卡死、后续自动下载被堵死。
+    func noteUpdateCycleFinished(error: Error?) {
+        installTracker.finish()
+        immediateInstallHandler = nil
+        if let error {
+            ClipinLog.update.error("Background update cycle failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// Sparkle 设置被外部修改（例如标准更新弹窗里的"以后自动下载"勾选框）时，
+    /// 镜像回自有设置，保持单一真相源。
+    func applyExternalAutoDownload(_ enabled: Bool) {
+        guard autoDownloadEnabled != enabled else { return }
+        autoDownloadEnabled = enabled
+        defaults.set(enabled, forKey: Keys.autoDownloadEnabled)
+    }
+
     func installUpdate() {
+        // 自动下载已就绪：走 Sparkle 交回的无 UI 安装入口，静默安装并重启。
+        if installState == .readyToInstall, let immediateInstallHandler {
+            immediateInstallHandler()
+            return
+        }
+
+        // 后台下载进行中：安装按钮在 UI 上已禁用，这里再挡一次键盘/菜单误触。
+        guard installState != .downloading else { return }
+
         guard let installHandler else {
             // installHandler 由 setupSparkle() 在启动时无条件注入；nil 只意味着集成断裂
             // （setupSparkle 没跑 / Sparkle 初始化失败）。这是 bug 不是正常路径：
@@ -164,6 +246,15 @@ final class UpdateReminderService: ObservableObject {
 
     func downloadLatestRelease() {
         installUpdate()
+    }
+
+    private func beginAutomaticDownloadIfNeeded() {
+        guard autoDownloadEnabled, let backgroundDownloadHandler,
+              installTracker.beginDownload() else { return }
+        guard backgroundDownloadHandler() else {
+            installTracker.finish()
+            return
+        }
     }
 
     private func schedulePeriodicChecks() {
@@ -232,9 +323,14 @@ final class UpdateReminderService: ObservableObject {
                 if !userInitiated, dismissedReminderVersion != release.version {
                     activeReminder = release
                 }
-            } else {
+                beginAutomaticDownloadIfNeeded()
+            } else if installState != .readyToInstall {
+                // ready 说明安装包已下载好、Sparkle 会话仍被 stall；检测源暂时说
+                // 没有新版本不能把可安装的包丢掉，否则用户再也点不到「重启以更新」。
                 latestRelease = nil
                 activeReminder = nil
+                installTracker.finish()
+                immediateInstallHandler = nil
             }
 
             lastCheckedAt = fetchedAt

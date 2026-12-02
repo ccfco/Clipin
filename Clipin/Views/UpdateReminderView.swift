@@ -5,11 +5,47 @@ struct UpdateReminderView: View {
     /// 避免两处写死 360 漂移导致 fittingSize 高度算错。
     static let preferredWidth: CGFloat = 360
 
-    @ObservedObject var settings: SettingsStore
+    @ObservedObject var reminder: UpdateReminderService
     let release: ReleaseInfo
     let onLater: () -> Void
     let onViewRelease: () -> Void
     let onDownload: () -> Void
+
+    private var titleText: LocalizedStringKey {
+        switch reminder.installState {
+        case .readyToInstall: return "Update ready to install"
+        case .downloading:    return "Downloading update"
+        case .idle:           return "New update available"
+        }
+    }
+
+    private var subtitleText: String {
+        switch reminder.installState {
+        case .readyToInstall:
+            return String(
+                format: NSLocalizedString("Clipin %@ is ready. Restart to finish installing.", comment: ""),
+                reminder.readyVersion ?? release.displayVersion
+            )
+        case .downloading:
+            return String(
+                format: NSLocalizedString("Clipin %@ is downloading in the background.", comment: ""),
+                release.displayVersion
+            )
+        case .idle:
+            return String(
+                format: NSLocalizedString("Clipin %@ is ready to install.", comment: ""),
+                release.displayVersion
+            )
+        }
+    }
+
+    private var symbolName: String {
+        switch reminder.installState {
+        case .readyToInstall: return "arrow.triangle.2.circlepath.circle.fill"
+        case .downloading:    return "arrow.down.circle.fill"
+        case .idle:           return "arrow.down.circle.fill"
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -20,24 +56,19 @@ struct UpdateReminderView: View {
             VStack(alignment: .leading, spacing: ClipinChrome.groupGap) {
                 HStack(alignment: .top, spacing: ClipinChrome.groupGap) {
                     ClipinSymbolOrb(
-                        systemImage: "arrow.down.circle.fill",
+                        systemImage: symbolName,
                         size: 48,
                         iconSize: 18
                     )
 
                     VStack(alignment: .leading, spacing: ClipinChrome.gap) {
-                        Text("New update available")
+                        Text(titleText)
                             .font(.system(size: 15, weight: .semibold))
                             .foregroundStyle(Color.primary)
 
-                        Text(
-                            String(
-                                format: NSLocalizedString("Clipin %@ is ready to install.", comment: ""),
-                                release.displayVersion
-                            )
-                        )
-                        .font(.system(size: 12))
-                        .foregroundStyle(ClipinInk.secondary)
+                        Text(subtitleText)
+                            .font(.system(size: 12))
+                            .foregroundStyle(ClipinInk.secondary)
                     }
 
                     Spacer(minLength: 0)
@@ -64,8 +95,22 @@ struct UpdateReminderView: View {
 
                     Spacer(minLength: 0)
 
-                    Button("Install Update", action: onDownload)
-                        .buttonStyle(.glassProminent)
+                    switch reminder.installState {
+                    case .readyToInstall:
+                        Button("Restart to Update", action: onDownload)
+                            .buttonStyle(.glassProminent)
+                    case .downloading:
+                        HStack(spacing: ClipinChrome.gap) {
+                            ProgressView()
+                                .controlSize(.small)
+                            Text("Downloading…")
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(ClipinInk.secondary)
+                        }
+                    case .idle:
+                        Button("Install Update", action: onDownload)
+                            .buttonStyle(.glassProminent)
+                    }
                 }
             }
             .padding(ClipinChrome.groupGap)

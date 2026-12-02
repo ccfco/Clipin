@@ -206,6 +206,17 @@
 "New update available" = "New update available";
 "Clipin %@ is ready to install." = "Clipin %@ is ready to install.";
 "Later" = "Later";
+"Automatically download updates" = "Automatically download updates";
+"Download new versions in the background. You only need to restart to finish installing." = "Download new versions in the background. You only need to restart to finish installing.";
+"Downloading update" = "Downloading update";
+"Downloading update…" = "Downloading update…";
+"Downloading…" = "Downloading…";
+"Downloading update %@ in the background." = "Downloading update %@ in the background.";
+"Update ready to install" = "Update ready to install";
+"Restart to Update" = "Restart to Update";
+"Clipin %@ is ready. Restart to finish installing." = "Clipin %@ is ready. Restart to finish installing.";
+"Clipin %@ is downloading in the background." = "Clipin %@ is downloading in the background.";
+"Update %@ is ready. Restart Clipin to finish installing." = "Update %@ is ready. Restart Clipin to finish installing.";
 
 /* OnboardingView */
 "Keyboard-first clipboard, refined for focus." = "Keyboard-first clipboard, refined for focus.";

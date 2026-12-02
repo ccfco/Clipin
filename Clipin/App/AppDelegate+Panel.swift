@@ -3,6 +3,41 @@ import SwiftUI
 import Combine
 import Sparkle
 
+/// Sparkle 后台更新回调桥接。SPUUpdaterDelegate 本身是主 actor 隔离的，
+/// 这里直接以 @MainActor 收口，回调里同步更新 UpdateReminderService。
+@MainActor
+final class ClipinSparkleUpdaterDelegate: NSObject, SPUUpdaterDelegate {
+    private let reminder: UpdateReminderService
+
+    init(reminder: UpdateReminderService) {
+        self.reminder = reminder
+    }
+
+    func updater(_ updater: SPUUpdater, didDownloadUpdate item: SUAppcastItem) {
+        reminder.noteUpdateDownloaded()
+    }
+
+    func updater(
+        _ updater: SPUUpdater,
+        willInstallUpdateOnQuit item: SUAppcastItem,
+        immediateInstallationBlock immediateInstallHandler: @escaping () -> Void
+    ) -> Bool {
+        reminder.noteInstallerReady(
+            version: item.displayVersionString,
+            immediateInstallHandler: immediateInstallHandler
+        )
+        return true
+    }
+
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        reminder.noteUpdateCycleFinished(error: error)
+    }
+
+    func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        reminder.noteUpdateCycleFinished(error: error)
+    }
+}
+
 extension AppDelegate {
     // MARK: - Panel
 
@@ -231,17 +266,50 @@ extension AppDelegate {
     // MARK: - Sparkle
 
     func setupSparkle() {
+        let delegate = ClipinSparkleUpdaterDelegate(reminder: updateReminder)
+        sparkleDelegate = delegate
+
+        // 先创建、配置、再 start：避免 Sparkle 在自动检查/自动下载设置生效前就发起第一轮调度。
         let controller = SPUStandardUpdaterController(
-            startingUpdater: true,
-            updaterDelegate: nil,
+            startingUpdater: false,
+            updaterDelegate: delegate,
             userDriverDelegate: nil
         )
-        // 版本检测由 UpdateReminderService（GitHub API）负责；
-        // Sparkle 只做安装器，不需要自己轮询。
+        // 版本检测由 UpdateReminderService（appcast）负责；Sparkle 只做安装器。
         controller.updater.automaticallyChecksForUpdates = false
+        controller.updater.automaticallyDownloadsUpdates = updateReminder.autoDownloadEnabled
+        do {
+            try controller.updater.start()
+        } catch {
+            // 启动失败时不注入 installHandler：installUpdate 的 fallback 会打开 release
+            // 下载页，比调用未启动的 updater 静默 no-op 更有反馈。
+            ClipinLog.update.error("Sparkle updater failed to start: \(error.localizedDescription, privacy: .public)")
+            sparkleUpdater = controller
+            return
+        }
         sparkleUpdater = controller
+
+        // Sparkle 标准更新弹窗里「以后自动下载」的勾选框会写 SUAutomaticallyUpdate；
+        // 观察并镜像回自有设置，避免两个真相源分叉。
+        sparkleAutoDownloadObservation = controller.updater.observe(
+            \.automaticallyDownloadsUpdates, options: [.new]
+        ) { [weak self] _, change in
+            guard let enabled = change.newValue else { return }
+            Task { @MainActor [weak self] in
+                self?.updateReminder.applyExternalAutoDownload(enabled)
+            }
+        }
+
         updateReminder.installHandler = { [weak self] in
             self?.sparkleUpdater?.updater.checkForUpdates()
+        }
+        updateReminder.backgroundDownloadHandler = { [weak self] in
+            guard let updater = self?.sparkleUpdater?.updater, !updater.sessionInProgress else { return false }
+            updater.checkForUpdatesInBackground()
+            return updater.sessionInProgress
+        }
+        updateReminder.onAutoDownloadChanged = { [weak self] enabled in
+            self?.sparkleUpdater?.updater.automaticallyDownloadsUpdates = enabled
         }
     }
 

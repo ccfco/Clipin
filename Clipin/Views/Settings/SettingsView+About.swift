@@ -63,6 +63,12 @@ extension SettingsView {
                 isOn: updateAutoCheckBinding
             )
 
+            toggleRow(
+                "Automatically download updates",
+                "Download new versions in the background. You only need to restart to finish installing.",
+                isOn: updateAutoDownloadBinding
+            )
+
             actionRow(
                 "Update status",
                 description: updateStatusDescription,
@@ -74,8 +80,9 @@ extension SettingsView {
                 LabeledContent {
                     HStack(spacing: ClipinChrome.gap) {
                         Button("View Release") { updateReminder.openReleasePage() }
-                        Button("Install Update") { updateReminder.installUpdate() }
+                        Button(updateInstallButtonTitle) { updateReminder.installUpdate() }
                             .buttonStyle(.borderedProminent)
+                            .disabled(updateReminder.installState == .downloading)
                     }
                 } label: {
                     rowLabel("Install latest version", "Install the latest version automatically, or open the GitHub release page.")
@@ -128,9 +135,41 @@ extension SettingsView {
         )
     }
 
+    private var updateAutoDownloadBinding: Binding<Bool> {
+        Binding(
+            get: { updateReminder.autoDownloadEnabled },
+            set: { updateReminder.setAutoDownloadEnabled($0) }
+        )
+    }
+
+    private var updateInstallButtonTitle: String {
+        switch updateReminder.installState {
+        case .readyToInstall: return NSLocalizedString("Restart to Update", comment: "")
+        case .downloading:    return NSLocalizedString("Downloading update…", comment: "")
+        case .idle:           return NSLocalizedString("Install Update", comment: "")
+        }
+    }
+
     var updateStatusDescription: String {
         if updateReminder.isChecking {
             return NSLocalizedString("Checking for updates...", comment: "")
+        }
+
+        if let release = updateReminder.latestRelease {
+            switch updateReminder.installState {
+            case .readyToInstall:
+                return String(
+                    format: NSLocalizedString("Update %@ is ready. Restart Clipin to finish installing.", comment: ""),
+                    updateReminder.readyVersion ?? release.displayVersion
+                )
+            case .downloading:
+                return String(
+                    format: NSLocalizedString("Downloading update %@ in the background.", comment: ""),
+                    release.displayVersion
+                )
+            case .idle:
+                break
+            }
         }
 
         if let latestRelease = updateReminder.latestRelease {

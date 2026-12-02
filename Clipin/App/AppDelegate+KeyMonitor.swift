@@ -733,7 +733,7 @@ extension AppDelegate {
 
         let hostingView = ClipinBorderlessHostingView(
             rootView: UpdateReminderView(
-                settings: settings,
+                reminder: updateReminder,
                 release: release,
                 onLater: { [weak self] in self?.updateReminder.dismissActiveReminder() },
                 onViewRelease: { [weak self] in self?.updateReminder.openReleasePage() },
