@@ -138,9 +138,7 @@ struct PermissionGuideView: View {
             )
         ) { _ in
             Label(
-                permission.isAccessibilityGranted
-                    ? String(localized: "Permission Granted")
-                    : String(localized: "Open System Settings"),
+                PermissionGuideCopy.primaryTitle(granted: permission.isAccessibilityGranted),
                 systemImage: permission.isAccessibilityGranted ? "checkmark.circle.fill" : "gearshape"
             )
             .font(.system(size: 12.5, weight: .semibold))

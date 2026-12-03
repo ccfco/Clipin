@@ -18,6 +18,8 @@ final class ConfettiNSView: NSView {
         if emitter.superlayer == nil {
             layer?.addSublayer(emitter)
         }
+        // 上一次爆发结束时把 birthRate 归零；重新授权时必须复位，否则第二次撒花静默。
+        emitter.birthRate = 1
         emitter.emitterShape = .rectangle
         emitter.renderMode = .additive
 

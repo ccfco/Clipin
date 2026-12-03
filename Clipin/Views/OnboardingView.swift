@@ -13,9 +13,11 @@ final class OnboardingFlow: ObservableObject {
 
     @Published private(set) var step: Step = .welcome
 
+    private let permission: PermissionManager
     private let onComplete: () -> Void
 
-    init(onComplete: @escaping () -> Void) {
+    init(permission: PermissionManager, onComplete: @escaping () -> Void) {
+        self.permission = permission
         self.onComplete = onComplete
     }
 
@@ -41,7 +43,13 @@ final class OnboardingFlow: ObservableObject {
         case .welcome, .workflow:
             move(1)
         case .permission:
-            onComplete()
+            // 全局 key monitor 也走这里（Return），未授权时必须打开系统设置而不是
+            // 静默完成引导——与 footer 主按钮的可见性无关。
+            if permission.isAccessibilityGranted {
+                onComplete()
+            } else {
+                permission.openSystemSettings()
+            }
         }
     }
 
@@ -366,31 +374,6 @@ private extension OnboardingView {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    func permissionStep(_ number: String, text: LocalizedStringKey) -> some View {
-        HStack(alignment: .top, spacing: ClipinChrome.groupGap) {
-            Text(number)
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white)
-                .frame(width: 20, height: 20)
-                .background(Color.accentColor)
-                .clipShape(Circle())
-            Text(text)
-                .font(.system(size: 12))
-                .foregroundStyle(ClipinInk.secondary)
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    func statusChip(_ text: LocalizedStringKey, granted: Bool) -> some View {
-        Text(text)
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(granted ? Color.green : ClipinInk.secondary)
-            .padding(.horizontal, ClipinChrome.gap)
-            .padding(.vertical, ClipinChrome.gap)
-            .background((granted ? Color.green.opacity(0.12) : ClipinHoverInk.fill).clipShape(Capsule(style: .continuous)))
     }
 
     func primaryButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
