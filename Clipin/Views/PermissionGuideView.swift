@@ -23,6 +23,7 @@ struct PermissionGuideView: View {
     var onSkip: (() -> Void)? = nil
 
     @State private var appeared = false
+    @State private var burstToken = 0
     private var reduceMotion: Bool {
         NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
@@ -41,6 +42,14 @@ struct PermissionGuideView: View {
             permissionButton
             skipRow
         }
+        .overlay {
+            // 减少动态效果时不渲染撒花层，视觉直接切终态
+            if !reduceMotion {
+                ConfettiView(burstToken: burstToken)
+                    .allowsHitTesting(false)
+                    .ignoresSafeArea()
+            }
+        }
         .onAppear {
             appeared = true
             // PermissionFlowButton 自己打开系统设置，不会经过 PermissionManager 的
@@ -48,6 +57,10 @@ struct PermissionGuideView: View {
             permission.beginMonitoring()
         }
         .onDisappear { permission.endMonitoring() }
+        .onChange(of: permission.isAccessibilityGranted) { _, granted in
+            guard granted, !reduceMotion else { return }
+            burstToken += 1
+        }
     }
 
     private var header: some View {
