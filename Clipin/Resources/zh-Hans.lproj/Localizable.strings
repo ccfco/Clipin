@@ -506,3 +506,14 @@
 "Opened in Finder." = "已在 Finder 中打开。";
 "Reveal" = "显示";
 "Folder" = "文件夹";
+
+/* PermissionGuideView */
+"One permission unlocks the final step." = "只差一个系统权限。";
+"Clipin is ready to paste back into any app." = "Clipin 已可以直接粘贴回任何 App。";
+"Accessibility access is on." = "辅助功能权限已开启。";
+"Accessibility access lets Clipin return the selected item to the current app." = "辅助功能权限让 Clipin 能把选中内容直接粘贴回当前 App。";
+"The button below takes you straight to Accessibility." = "点下面的按钮，系统设置会直接停在辅助功能页。";
+"Drag Clipin into the list" = "把 Clipin 拖进列表";
+"Hold the app icon and drop it into the list, or use the + button." = "按住 App 图标拖进列表，也可以点 + 号手动添加。";
+"Turn the switch on" = "打开开关";
+"Clipin appears in the list — switch it on and come back." = "列表里出现 Clipin 后打开开关，再回来即可。";
