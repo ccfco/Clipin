@@ -41,7 +41,7 @@ extension AppDelegate {
         if let existingFlow = onboardingFlow {
             flow = existingFlow
         } else {
-            let newFlow = OnboardingFlow(permission: permission) { [weak self] in
+            let newFlow = OnboardingFlow { [weak self] in
                 self?.finishOnboarding()
             }
             onboardingFlow = newFlow

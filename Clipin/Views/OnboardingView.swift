@@ -13,11 +13,9 @@ final class OnboardingFlow: ObservableObject {
 
     @Published private(set) var step: Step = .welcome
 
-    private let permission: PermissionManager
     private let onComplete: () -> Void
 
-    init(permission: PermissionManager, onComplete: @escaping () -> Void) {
-        self.permission = permission
+    init(onComplete: @escaping () -> Void) {
         self.onComplete = onComplete
     }
 
@@ -43,11 +41,7 @@ final class OnboardingFlow: ObservableObject {
         case .welcome, .workflow:
             move(1)
         case .permission:
-            if permission.isAccessibilityGranted {
-                onComplete()
-            } else {
-                permission.openSystemSettings()
-            }
+            onComplete()
         }
     }
 
@@ -186,49 +180,7 @@ struct OnboardingView: View {
     private var permissionStage: some View {
         VStack(alignment: .leading, spacing: ClipinChrome.groupGap) {
             surface(cornerRadius: ClipinChrome.cornerSurface, padding: ClipinChrome.groupGap) {
-                VStack(alignment: .leading, spacing: ClipinChrome.groupGap) {
-                    sectionHeader(
-                        title: permission.isAccessibilityGranted ? "You are ready to paste straight back into any app." : "One system permission unlocks the last step.",
-                        subtitle: permission.isAccessibilityGranted
-                            ? "Accessibility access is on. Clipin can now send the selected item straight back to the current app."
-                            : "Accessibility access lets Clipin return the selected item to the current app the moment you press Return."
-                    )
-
-                    surface(cornerRadius: ClipinChrome.cornerControl, padding: ClipinChrome.groupGap) {
-                        HStack(spacing: ClipinChrome.groupGap) {
-                            ZStack {
-                                Circle().fill(permission.isAccessibilityGranted ? Color.green.opacity(0.18) : ClipinSelectionInk.fill)
-                                Image(systemName: permission.isAccessibilityGranted ? "checkmark.circle.fill" : "keyboard.badge.ellipsis")
-                                    .font(.system(size: 20, weight: .medium))
-                                    .foregroundStyle(permission.isAccessibilityGranted ? Color.green : Color.accentColor)
-                            }
-                            .frame(width: 52, height: 52)
-
-                            VStack(alignment: .leading, spacing: ClipinChrome.gap) {
-                                Text("Accessibility")
-                                    .font(.system(size: 13, weight: .medium))
-                                Text(
-                                    permission.isAccessibilityGranted
-                                        ? LocalizedStringKey("Granted")
-                                        : LocalizedStringKey("Needed for automatic paste")
-                                )
-                                .font(.system(size: 12))
-                                .foregroundStyle(ClipinInk.secondary)
-                            }
-
-                            Spacer()
-                            statusChip(permission.isAccessibilityGranted ? "Ready" : "Pending", granted: permission.isAccessibilityGranted)
-                        }
-                    }
-
-                    surface(cornerRadius: ClipinChrome.cornerSurface, padding: ClipinChrome.groupGap) {
-                        VStack(alignment: .leading, spacing: ClipinChrome.groupGap) {
-                            permissionStep("1", text: "Open System Settings.")
-                            permissionStep("2", text: "Find Clipin in Privacy & Security → Accessibility.")
-                            permissionStep("3", text: "Turn it on, then come back here.")
-                        }
-                    }
-                }
+                PermissionGuideView(permission: permission, onSkip: { flow.skipPermission() })
             }
 
             surface(cornerRadius: ClipinChrome.cornerSurface, padding: ClipinChrome.groupGap) {
@@ -244,18 +196,10 @@ struct OnboardingView: View {
 
     private var footer: some View {
         HStack(spacing: ClipinChrome.gap) {
-            // 权限步骤未授权：用"稍后再说"替换 hint 文字；其余步骤保持原样
-            if flow.step == .permission && !permission.isAccessibilityGranted {
-                Button("Maybe later") { flow.skipPermission() }
-                    .buttonStyle(.plain)
-                    .font(.system(size: 12))
-                    .foregroundStyle(ClipinInk.tertiary)
-            } else {
-                Text(footerHint)
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(ClipinInk.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text(footerHint)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundStyle(ClipinInk.secondary)
+                .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 10)
 
@@ -265,7 +209,10 @@ struct OnboardingView: View {
                     .keyboardShortcut(.cancelAction)
             }
 
-            primaryButton(primaryTitle, systemImage: primaryIcon, action: primaryAction)
+            // 权限步骤未授权时主按钮由 PermissionGuideView 提供，footer 不重复渲染
+            if flow.step != .permission || permission.isAccessibilityGranted {
+                primaryButton(primaryTitle, systemImage: primaryIcon, action: primaryAction)
+            }
         }
         .padding(.horizontal, ClipinChrome.groupGap)
         .padding(.vertical, ClipinChrome.groupGap)
@@ -279,14 +226,14 @@ struct OnboardingView: View {
         case .welcome, .workflow:
             return "Continue"
         case .permission:
-            return permission.isAccessibilityGranted ? "Open Clipin" : "Open System Settings"
+            return "Open Clipin"
         }
     }
 
     private var primaryIcon: String {
         switch flow.step {
         case .welcome, .workflow: return "arrow.right"
-        case .permission: return permission.isAccessibilityGranted ? "return" : "gearshape"
+        case .permission: return "return"
         }
     }
 
@@ -299,7 +246,7 @@ struct OnboardingView: View {
         case .permission:
             return permission.isAccessibilityGranted
                 ? "Press Return to open Clipin, or Esc to go back."
-                : "Press Return to open System Settings, or Esc to go back."
+                : "Turn on Accessibility, then come back here."
         }
     }
 
