@@ -7,10 +7,14 @@ extension AppDelegate: NSWindowDelegate {
         if notification.object as? NSWindow === onboardingWindow {
             onboardingWindow = nil
             onboardingFlow = nil
+            // SwiftUI 的 onDisappear 在窗口关闭时不保证投递；显式停轮询防止
+            // 未授权用户每秒一次 AXIsProcessTrusted 残留。
+            PermissionManager.shared.endMonitoring()
         }
         if notification.object as? NSWindow === permissionWindow {
             permissionWindow = nil
             permissionGrantedObserver = nil
+            PermissionManager.shared.endMonitoring()
         }
         if notification.object as? NSWindow === updateReminderWindow {
             // 关窗（Esc / 点窗外）只收起 banner，不持久化忽略——下次检查到同版本仍可再提醒。

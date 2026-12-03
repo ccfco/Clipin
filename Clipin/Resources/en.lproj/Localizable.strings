@@ -263,7 +263,6 @@
 "Press Return to open Clipin, or Esc to go back." = "Press Return to open Clipin, or Esc to go back.";
 
 /* PermissionView */
-"Skip for now" = "Skip for now";
 "Accessibility Permission Required" = "Accessibility Permission Required";
 "Clipin needs Accessibility Permission to automatically paste content into the current app after you select a history item." = "Clipin needs Accessibility Permission to automatically paste content into the current app after you select a history item.";
 "Open System Settings" = "Open System Settings";
@@ -517,3 +516,14 @@
 "Opened in Finder." = "Opened in Finder.";
 "Reveal" = "Reveal";
 "Folder" = "Folder";
+
+/* PermissionGuideView */
+"One permission unlocks the final step." = "One permission unlocks the final step.";
+"Clipin is ready to paste back into any app." = "Clipin is ready to paste back into any app.";
+"Accessibility access is on." = "Accessibility access is on.";
+"Accessibility access lets Clipin return the selected item to the current app." = "Accessibility access lets Clipin return the selected item to the current app.";
+"The button below takes you straight to Accessibility." = "The button below takes you straight to Accessibility.";
+"Drag Clipin into the list" = "Drag Clipin into the list";
+"Hold the app icon and drop it into the list, or use the + button." = "Hold the app icon and drop it into the list, or use the + button.";
+"Turn the switch on" = "Turn the switch on";
+"Clipin appears in the list — switch it on and come back." = "Clipin appears in the list — switch it on and come back.";
