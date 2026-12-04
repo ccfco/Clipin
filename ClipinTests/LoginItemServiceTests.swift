@@ -2,16 +2,26 @@ import XCTest
 @testable import Clipin
 
 final class LoginItemServiceTests: XCTestCase {
-    /// 登录项必须带 `--login-launch` 且 RunAtLoad——App 靠该参数区分登录拉起与用户打开。
-    func testPlistCarriesLoginArgumentAndRunsAtLoad() {
-        let binary = "/Applications/Clipin.app/Contents/MacOS/Clipin"
-        let plist = LoginItemService.makePlist(binaryPath: binary)
-
-        XCTAssertEqual(plist["Label"] as? String, LoginItemService.label)
-        XCTAssertEqual(
-            plist["ProgramArguments"] as? [String],
-            [binary, LoginItemService.loginArgument]
+    /// plist 必须随 bundle 落在 Contents/Library/LaunchAgents，SMAppService.agent 才能注册。
+    func testBundleShipsLaunchAgentPlist() {
+        let url = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Library/LaunchAgents/\(LoginItemService.plistName)")
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: url.path),
+            "missing \(url.path)"
         )
+    }
+
+    /// plist 必须带 --login-launch 且 RunAtLoad——App 靠该参数区分登录拉起与用户打开。
+    func testPlistCarriesLoginArgumentAndRunsAtLoad() throws {
+        let url = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Library/LaunchAgents/\(LoginItemService.plistName)")
+        let data = try Data(contentsOf: url)
+        let plist = try XCTUnwrap(
+            PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        )
+        let args = try XCTUnwrap(plist["ProgramArguments"] as? [String])
+        XCTAssertEqual(args.last, LoginItemService.loginArgument)
         XCTAssertEqual(plist["RunAtLoad"] as? Bool, true)
     }
 

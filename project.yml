@@ -34,8 +34,17 @@ targets:
         excludes:
           - Info.plist
         optional: true
+      # 登录项由 SMAppService.agent 注册，plist 必须位于 Contents/Library/LaunchAgents。
+      - path: Clipin/LaunchAgents/com.ccfco.Clipin.login.plist
+        buildPhase: none
       - path: Clipin/Generated/clipin_core.swift
         optional: true
+    postBuildScripts:
+      - name: Copy LaunchAgent Plist
+        script: |
+          dest="${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchAgents"
+          mkdir -p "$dest"
+          cp "${SRCROOT}/Clipin/LaunchAgents/com.ccfco.Clipin.login.plist" "$dest/"
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ccfco.Clipin

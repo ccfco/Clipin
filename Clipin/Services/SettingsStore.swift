@@ -477,15 +477,37 @@ final class SettingsStore: ObservableObject {
         launchAtLoginNote = nil
     }
 
-    /// 旧版本用 SMAppService 注册登录项。新实现改走 LaunchAgent（需要启动参数）；
-    /// 旧注册必须注销，否则登录时系统还会拉起一个不带 `--login-launch` 的实例。
-    /// 旧用户开过登录项则迁移为 LaunchAgent，保持他们的选择。
+    /// 迁移旧实现的登录项注册：
+/// - 早期版本用 `SMAppService.mainApp`（无法带启动参数）；
+/// - 开发中间态曾手写 `~/Library/LaunchAgents` plist（系统设置不可见）。
+/// 两者都要清掉，否则登录时会拉起不带 `--login-launch` 的重复实例。
+/// 旧用户开过登录项则迁移为 bundle 内 agent，保留他们的选择。
     func migrateLegacyLoginItemIfNeeded() {
-        let legacy = SMAppService.mainApp
-        guard legacy.status == .enabled || legacy.status == .requiresApproval else { return }
-        try? legacy.unregister()
-        if !LoginItemService.isEnabled {
-            try? LoginItemService.setEnabled(true)
+        let legacyMain = SMAppService.mainApp
+        let legacyMainEnabled = legacyMain.status == .enabled
+            || legacyMain.status == .requiresApproval
+        if legacyMainEnabled {
+            try? legacyMain.unregister()
+        }
+
+        let strayPlist = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents/com.ccfco.Clipin.login.plist")
+        let hadStrayPlist = FileManager.default.fileExists(atPath: strayPlist.path)
+        if hadStrayPlist {
+            try? FileManager.default.removeItem(at: strayPlist)
+        }
+
+        if legacyMainEnabled || hadStrayPlist {
+            // 开发中间态手写的 plist 会在 BTM 留下「legacy agent」记录，
+            // 使 agent status 误报 enabled 但登录时找不到 plist。先清再注册。
+            try? LoginItemService.setEnabled(false)
+            do {
+                try LoginItemService.setEnabled(true)
+            } catch {
+                ClipinLog.settings.error(
+                    "迁移登录项失败: \(error.localizedDescription, privacy: .public)"
+                )
+            }
         }
         refreshLaunchAtLoginStatus()
     }
