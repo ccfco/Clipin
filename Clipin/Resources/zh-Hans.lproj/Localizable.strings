@@ -63,8 +63,7 @@
 "Unlimited" = "无限制";
 
 /* SettingsStore */
-"Clipin will start automatically after you log in." = "Clipin 将在你登录后自动启动。";
-"Login launch is pending approval in System Settings." = "开机启动等待系统设置授权。";
+"Clipin could not locate its executable for login launch." = "Clipin 找不到登录启动所需的程序文件。";
 "Hourly" = "每小时";
 "Daily" = "每天";
 "Weekly" = "每周";

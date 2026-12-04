@@ -199,7 +199,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         case none
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        // 已运行时再次双击 / open：用户意图是使用 App，必须点亮面板。
+        // 返回 false 阻止 AppKit 自行创建/重排窗口。
+        showPanel()
+        return false
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        settings.migrateLegacyLoginItemIfNeeded()
         setupMenuBar()
         setupPanel()
         setupIntentObservers()

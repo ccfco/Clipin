@@ -63,8 +63,7 @@
 "Unlimited" = "Unlimited";
 
 /* SettingsStore */
-"Clipin will start automatically after you log in." = "Clipin will start automatically after you log in.";
-"Login launch is pending approval in System Settings." = "Login launch is pending approval in System Settings.";
+"Clipin could not locate its executable for login launch." = "Clipin could not locate its executable for login launch.";
 "Hourly" = "Hourly";
 "Daily" = "Daily";
 "Weekly" = "Weekly";

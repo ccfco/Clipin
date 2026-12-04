@@ -19,13 +19,14 @@ extension AppDelegate {
         }
 
         // 不走引导的冷启动也必须给出可见反馈：菜单栏 app 启动后唯一信号是 16pt 小图标，
-        // 不点亮面板会让用户以为 app 没启动成功。但开启「登录时启动」意味着用户主动选择了
-        // 后台静默自启，登录时不该弹面板；未开启时每一次启动都来自用户手动双击，值得亮出面板。
+        // 不点亮面板会让用户以为 app 没启动成功。唯一该静默的是登录自启——用户主动选择了
+        // 后台常驻。启动来源靠登录项携带的 `--login-launch` 参数判定（LoginItemService）：
+        // NSApp.isActive 与 kAEOpenApplication 都无法区分两种来源。
         //
         // 关键：showPanel() 必须延后到下一个 run loop 轮次，不能在 applicationDidFinishLaunching
         // 的同步上下文里直接调用——实测同步调用时面板不会显示出来。延后一轮等启动序列收尾，
         // showPanel() 才和热键路径在同样的稳态时机执行（QA 自截图钩子早先也用 asyncAfter 绕过此问题）。
-        if !settings.launchAtLoginEnabled && QAFlags.showAuxWindowOnLaunch == nil {
+        if QAFlags.showAuxWindowOnLaunch == nil && !LoginItemService.launchedAtLogin {
             DispatchQueue.main.async { [weak self] in
                 self?.showPanel()
             }

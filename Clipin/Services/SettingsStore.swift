@@ -473,18 +473,21 @@ final class SettingsStore: ObservableObject {
     }
 
     func refreshLaunchAtLoginStatus() {
-        let status = SMAppService.mainApp.status
-        switch status {
-        case .enabled:
-            launchAtLoginEnabled = true
-            launchAtLoginNote = NSLocalizedString("Clipin will start automatically after you log in.", comment: "")
-        case .requiresApproval:
-            launchAtLoginEnabled = false
-            launchAtLoginNote = NSLocalizedString("Login launch is pending approval in System Settings.", comment: "")
-        default:
-            launchAtLoginEnabled = false
-            launchAtLoginNote = nil
+        launchAtLoginEnabled = LoginItemService.isEnabled
+        launchAtLoginNote = nil
+    }
+
+    /// 旧版本用 SMAppService 注册登录项。新实现改走 LaunchAgent（需要启动参数）；
+    /// 旧注册必须注销，否则登录时系统还会拉起一个不带 `--login-launch` 的实例。
+    /// 旧用户开过登录项则迁移为 LaunchAgent，保持他们的选择。
+    func migrateLegacyLoginItemIfNeeded() {
+        let legacy = SMAppService.mainApp
+        guard legacy.status == .enabled || legacy.status == .requiresApproval else { return }
+        try? legacy.unregister()
+        if !LoginItemService.isEnabled {
+            try? LoginItemService.setEnabled(true)
         }
+        refreshLaunchAtLoginStatus()
     }
 
     func resolvedLaunchBrowseMode() -> LauncherBrowseMode {
@@ -532,12 +535,7 @@ final class SettingsStore: ObservableObject {
 
     func setLaunchAtLogin(_ enabled: Bool) {
         do {
-            let service = SMAppService.mainApp
-            if enabled {
-                try service.register()
-            } else {
-                try service.unregister()
-            }
+            try LoginItemService.setEnabled(enabled)
             refreshLaunchAtLoginStatus()
         } catch {
             refreshLaunchAtLoginStatus()
