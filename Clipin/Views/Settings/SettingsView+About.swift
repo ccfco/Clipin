@@ -65,9 +65,12 @@ extension SettingsView {
 
             toggleRow(
                 "Automatically download updates",
-                "Download new versions in the background. You only need to restart to finish installing.",
+                updateReminder.autoCheckEnabled
+                    ? "Download new versions in the background. You only need to restart to finish installing."
+                    : "Background downloads require automatic update checks.",
                 isOn: updateAutoDownloadBinding
             )
+            .disabled(!updateReminder.autoCheckEnabled)
 
             actionRow(
                 "Update status",

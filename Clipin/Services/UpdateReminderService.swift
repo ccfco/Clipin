@@ -141,6 +141,10 @@ final class UpdateReminderService: ObservableObject {
         autoDownloadEnabled = enabled
         defaults.set(enabled, forKey: Keys.autoDownloadEnabled)
         onAutoDownloadChanged?(enabled)
+        // 已经检测到新版本时，打开开关应立即生效，而不是等下一轮周期检查。
+        if enabled, latestRelease != nil {
+            beginAutomaticDownloadIfNeeded()
+        }
     }
 
     func checkNow() {
@@ -189,8 +193,13 @@ final class UpdateReminderService: ObservableObject {
     /// 调用它会静默安装并重启，不弹 Sparkle 标准 UI。
     private var immediateInstallHandler: (() -> Void)?
 
+    /// 用户主动触发的 Sparkle 标准 UI 会话。它也会回调 didDownloadUpdate，
+    /// 但那不是后台自动下载，不能把 UI 切成「后台下载中」。
+    private var isManualUpdateSession = false
+
     /// 下载完成回调。只推进状态，不重复触发下载。
     func noteUpdateDownloaded() {
+        guard !isManualUpdateSession else { return }
         installTracker.noteDownloaded()
     }
 
@@ -205,6 +214,7 @@ final class UpdateReminderService: ObservableObject {
     /// 任何一轮 Sparkle 会话真正结束（含安装失败/abort）都回 idle 并丢弃失效的安装入口，
     /// 避免 ready 状态永久卡死、后续自动下载被堵死。
     func noteUpdateCycleFinished(error: Error?) {
+        isManualUpdateSession = false
         installTracker.finish()
         immediateInstallHandler = nil
         if let error {
@@ -241,6 +251,7 @@ final class UpdateReminderService: ObservableObject {
             NSWorkspace.shared.open(targetURL)
             return
         }
+        isManualUpdateSession = true
         installHandler()
     }
 
@@ -324,9 +335,9 @@ final class UpdateReminderService: ObservableObject {
                     activeReminder = release
                 }
                 beginAutomaticDownloadIfNeeded()
-            } else if installState != .readyToInstall {
-                // ready 说明安装包已下载好、Sparkle 会话仍被 stall；检测源暂时说
-                // 没有新版本不能把可安装的包丢掉，否则用户再也点不到「重启以更新」。
+            } else if installState == .idle {
+                // 下载中/已就绪都不能被检测结果清空：安装包可能已下好，
+                // 清掉 latestRelease 会让设置页和菜单丢掉「重启以更新」入口。
                 latestRelease = nil
                 activeReminder = nil
                 installTracker.finish()
