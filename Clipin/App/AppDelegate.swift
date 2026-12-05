@@ -200,9 +200,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        // 已运行时再次双击 / open：用户意图是使用 App，必须点亮面板。
+        // 已运行时再次双击 / open：用户意图是使用 App。
+        // 辅助窗口（设置/引导/权限/更新）在前时不弹 launcher，避免把它盖住。
         // 返回 false 阻止 AppKit 自行创建/重排窗口。
-        showPanel()
+        let auxiliaryVisible = [settingsWindow, onboardingWindow, permissionWindow, updateReminderWindow]
+            .contains { $0?.isVisible == true }
+        if auxiliaryVisible {
+            NSApp.activate(ignoringOtherApps: true)
+        } else {
+            showPanel()
+        }
         return false
     }
 
