@@ -42,6 +42,8 @@ targets:
           dest="${TARGET_BUILD_DIR}/${CONTENTS_FOLDER_PATH}/Library/LaunchAgents"
           mkdir -p "$dest"
           cp "${SRCROOT}/Clipin/LaunchAgents/com.ccfco.Clipin.login.plist" "$dest/"
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Library/LaunchAgents/com.ccfco.Clipin.login.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ccfco.Clipin
