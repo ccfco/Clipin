@@ -4,9 +4,13 @@
 <dict>
 	<key>Label</key>
 	<string>com.ccfco.Clipin.login</string>
+	<!-- BundleProgram 是 bundle 相对路径，App 被移动/改名后系统仍能解析；
+	     绝对路径会在移动后静默失效。 -->
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/Clipin</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>/Applications/Clipin.app/Contents/MacOS/Clipin</string>
+		<string>Clipin</string>
 		<string>--login-launch</string>
 	</array>
 	<key>RunAtLoad</key>

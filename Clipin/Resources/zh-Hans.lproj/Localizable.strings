@@ -63,7 +63,7 @@
 "Unlimited" = "无限制";
 
 /* SettingsStore */
-"Clipin could not locate its executable for login launch." = "Clipin 找不到登录启动所需的程序文件。";
+"Clipin is waiting for approval in System Settings. Turn it back on there to start at login." = "Clipin 正在等待系统设置中的批准。请在系统设置里重新打开，才能登录时启动。";
 "Hourly" = "每小时";
 "Daily" = "每天";
 "Weekly" = "每周";
@@ -207,6 +207,7 @@
 "Later" = "稍后提醒";
 "Automatically download updates" = "自动下载更新";
 "Download new versions in the background. You only need to restart to finish installing." = "在后台下载新版本，只需重启即可完成安装。";
+"Background downloads require automatic update checks." = "后台下载需要先开启自动检查更新。";
 "Downloading update" = "正在下载更新";
 "Downloading update…" = "正在下载更新…";
 "Downloading…" = "正在下载…";
@@ -526,3 +527,4 @@
 "Hold the app icon and drop it into the list, or use the + button." = "按住 App 图标拖进列表，也可以点 + 号手动添加。";
 "Turn the switch on" = "打开开关";
 "Clipin appears in the list — switch it on and come back." = "列表里出现 Clipin 后打开开关，再回来即可。";
+"You can also drag this button into the Accessibility list." = "也可以按住这个按钮，把 Clipin 拖进辅助功能列表。";

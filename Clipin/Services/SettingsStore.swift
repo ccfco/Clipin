@@ -473,31 +473,73 @@ final class SettingsStore: ObservableObject {
     }
 
     func refreshLaunchAtLoginStatus() {
-        launchAtLoginEnabled = LoginItemService.isEnabled
-        launchAtLoginNote = nil
+        switch LoginItemService.state {
+        case .enabled:
+            launchAtLoginEnabled = true
+            launchAtLoginNote = nil
+        case .requiresApproval:
+            launchAtLoginEnabled = false
+            launchAtLoginNote = NSLocalizedString(
+                "Clipin is waiting for approval in System Settings. Turn it back on there to start at login.",
+                comment: ""
+            )
+        case .disabled:
+            launchAtLoginEnabled = false
+            launchAtLoginNote = nil
+        }
     }
 
     /// 迁移旧实现的登录项注册：
-/// - 早期版本用 `SMAppService.mainApp`（无法带启动参数）；
-/// - 开发中间态曾手写 `~/Library/LaunchAgents` plist（系统设置不可见）。
-/// 两者都要清掉，否则登录时会拉起不带 `--login-launch` 的重复实例。
-/// 旧用户开过登录项则迁移为 bundle 内 agent，保留他们的选择。
+    /// - 早期版本用 `SMAppService.mainApp`（无法带启动参数）；
+    /// - 开发中间态曾手写 `~/Library/LaunchAgents` plist（系统设置不可见）。
+    /// 两者都要清掉，否则登录时会拉起不带 `--login-launch` 的重复实例。
+    /// 旧用户「开启」的登录项迁移为 bundle 内 agent；用户撤销过的同意不能重新打开。
     func migrateLegacyLoginItemIfNeeded() {
+        // 测试宿主是真实 App 进程，迁移会改开发者本机登录项，必须跳过。
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else {
+            return
+        }
+
         let legacyMain = SMAppService.mainApp
-        let legacyMainEnabled = legacyMain.status == .enabled
-            || legacyMain.status == .requiresApproval
-        if legacyMainEnabled {
-            try? legacyMain.unregister()
+        let legacyEnabled = legacyMain.status == .enabled
+        let legacyRequiresApproval = legacyMain.status == .requiresApproval
+
+        if legacyEnabled || legacyRequiresApproval {
+            do {
+                try legacyMain.unregister()
+            } catch {
+                // 旧项还在时继续注册新 agent 会造成登录时双实例，宁可本次不迁移。
+                ClipinLog.settings.error(
+                    "清理旧登录项失败，跳过迁移: \(error.localizedDescription, privacy: .public)"
+                )
+                refreshLaunchAtLoginStatus()
+                return
+            }
         }
 
         let strayPlist = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Library/LaunchAgents/com.ccfco.Clipin.login.plist")
         let hadStrayPlist = FileManager.default.fileExists(atPath: strayPlist.path)
         if hadStrayPlist {
-            try? FileManager.default.removeItem(at: strayPlist)
+            do {
+                try FileManager.default.removeItem(at: strayPlist)
+            } catch {
+                ClipinLog.settings.error(
+                    "删除旧登录项 plist 失败，跳过迁移: \(error.localizedDescription, privacy: .public)"
+                )
+                refreshLaunchAtLoginStatus()
+                return
+            }
         }
 
-        if legacyMainEnabled || hadStrayPlist {
+        switch LoginItemMigration.action(
+            legacyEnabled: legacyEnabled,
+            legacyRequiresApproval: legacyRequiresApproval,
+            hadStrayPlist: hadStrayPlist
+        ) {
+        case .none, .cleanupOnly:
+            break
+        case .enableAgent:
             // 开发中间态手写的 plist 会在 BTM 留下「legacy agent」记录，
             // 使 agent status 误报 enabled 但登录时找不到 plist。先清再注册。
             try? LoginItemService.setEnabled(false)

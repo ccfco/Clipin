@@ -63,7 +63,7 @@
 "Unlimited" = "Unlimited";
 
 /* SettingsStore */
-"Clipin could not locate its executable for login launch." = "Clipin could not locate its executable for login launch.";
+"Clipin is waiting for approval in System Settings. Turn it back on there to start at login." = "Clipin is waiting for approval in System Settings. Turn it back on there to start at login.";
 "Hourly" = "Hourly";
 "Daily" = "Daily";
 "Weekly" = "Weekly";
@@ -207,6 +207,7 @@
 "Later" = "Later";
 "Automatically download updates" = "Automatically download updates";
 "Download new versions in the background. You only need to restart to finish installing." = "Download new versions in the background. You only need to restart to finish installing.";
+"Background downloads require automatic update checks." = "Background downloads require automatic update checks.";
 "Downloading update" = "Downloading update";
 "Downloading update…" = "Downloading update…";
 "Downloading…" = "Downloading…";
@@ -526,3 +527,4 @@
 "Hold the app icon and drop it into the list, or use the + button." = "Hold the app icon and drop it into the list, or use the + button.";
 "Turn the switch on" = "Turn the switch on";
 "Clipin appears in the list — switch it on and come back." = "Clipin appears in the list — switch it on and come back.";
+"You can also drag this button into the Accessibility list." = "You can also drag this button into the Accessibility list.";
