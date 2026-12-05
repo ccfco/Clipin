@@ -1,5 +1,4 @@
 import SwiftUI
-import PermissionFlow
 
 /// 权限引导文案与节奏。纯函数便于单测，避免把判定散落在视图里。
 enum PermissionGuideCopy {
@@ -52,8 +51,8 @@ struct PermissionGuideView: View {
         }
         .onAppear {
             appeared = true
-            // PermissionFlowButton 自己打开系统设置，不会经过 PermissionManager 的
-            // 轮询启动；这里接管，保证授权后状态能刷新、撒花与自动重启能触发。
+            // 按钮会直接打开系统设置，不经过 requestAndPoll；这里接管轮询，
+            // 保证授权后状态能刷新、撒花与自动重启能触发。
             permission.beginMonitoring()
         }
         .onDisappear { permission.endMonitoring() }
@@ -127,16 +126,11 @@ struct PermissionGuideView: View {
 
     @ViewBuilder
     private var permissionButton: some View {
-        // 状态只用 PermissionManager 单一来源；PermissionFlow 自带的 state 只用于
-        // 决定点击行为，不参与视觉。避免第三方状态与本仓状态两套真相。
-        PermissionFlowButton(
-            pane: .accessibility,
-            suggestedAppURLs: [Bundle.main.bundleURL],
-            configuration: .init(
-                requiredAppURLs: [Bundle.main.bundleURL],
-                localeIdentifier: SettingsStore.shared.appLanguage.appleLanguagesValue?.first
-            )
-        ) { _ in
+        // 点击打开系统设置；按住拖入辅助功能列表也能添加本 App。
+        // 视觉状态只读 PermissionManager，不引入第二套真相。
+        Button {
+            permission.openSystemSettings()
+        } label: {
             Label(
                 PermissionGuideCopy.primaryTitle(granted: permission.isAccessibilityGranted),
                 systemImage: permission.isAccessibilityGranted ? "checkmark.circle.fill" : "gearshape"
@@ -153,6 +147,10 @@ struct PermissionGuideView: View {
         .buttonStyle(.plain)
         .disabled(permission.isAccessibilityGranted)
         .keyboardShortcut(.defaultAction)
+        .onDrag {
+            NSItemProvider(contentsOf: Bundle.main.bundleURL) ?? NSItemProvider()
+        }
+        .help(Text("You can also drag this button into the Accessibility list."))
     }
 
     /// 「Maybe later」出口。两处入口共用，避免独立权限窗丢失出口。

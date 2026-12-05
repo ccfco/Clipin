@@ -55,7 +55,7 @@ final class PermissionManager: ObservableObject {
     }
 
     /// 引导窗展示期间启动 1s 轮询；授权或关闭时停止。
-    /// 与 requestAndPoll() 的区别：不弹系统对话框——设置页由 PermissionFlow 打开。
+    /// 与 requestAndPoll() 的区别：不弹系统对话框——引导页由按钮打开系统设置。
     func beginMonitoring() {
         checkNow()
         startPolling()
